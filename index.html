@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modular Fractal Explorer</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            background-color: #0d0d0d;
+            color: #00ffcc;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 80%;
+            background-color: black;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .control {
+            margin: 10px 0;
+        }
+
+        input[type="range"] {
+            width: 300px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #00ffcc;
+            color: black;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #00e6b8;
+        }
+
+        label {
+            display: inline-block;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        #fractal-detail-value {
+            margin-left: 10px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        #description {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 18px;
+            max-width: 600px;
+        }
+
+        #audio-visualization-note {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #aaaaaa;
+        }
+
+        .control-description {
+            font-size: 14px;
+            color: #aaaaaa;
+            margin-top: -10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Modular Fractal Explorer</h1>
+    <div id="description">
+        Explore the beauty of fractals! Use the controls below to adjust the fractal detail, colors, and patterns in real-time. Enjoy an interactive audio-visual experience.
+    </div>
+    <canvas id="fractalCanvas"></canvas>
+
+    <div class="controls">
+        <div class="control">
+            <label for="fractal-detail">Fractal Detail:</label>
+            <input type="range" id="fractal-detail" min="1" max="10" step="1" value="5">
+            <span id="fractal-detail-value">5</span>
+            <div class="control-description">Adjusts the complexity of the fractal pattern. Higher values result in more intricate details.</div>
+        </div>
+
+        <div class="control">
+            <button id="randomize-fractal">Randomize Fractal</button>
+            <div class="control-description">Generates a new random fractal pattern.</div>
+        </div>
+
+        <div class="control">
+            <label for="fractal-color">Fractal Color:</label>
+            <input type="color" id="fractal-color" value="#00ffcc">
+            <div class="control-description">Change the color of the fractal in real-time.</div>
+        </div>
+
+        <div class="control">
+            <button id="restart-fractal">Restart Fractal</button>
+            <div class="control-description">Resets the fractal to its initial state and detail level.</div>
+        </div>
+    </div>
+
+    <div id="audio-visualization-note">
+        Audio visualizer is active. Enjoy the interplay of sound and visuals!
+    </div>
+
+    <script type="module">
+        import { generateFractal } from './fractal-generator.js';
+        import { initializeAudioVisualizer, updateAudioVisualization } from './audio-visualizer.js';
+
+        const canvas = document.getElementById('fractalCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const fractalDetailSlider = document.getElementById('fractal-detail');
+        const fractalDetailValue = document.getElementById('fractal-detail-value');
+        const randomizeButton = document.getElementById('randomize-fractal');
+        const fractalColorInput = document.getElementById('fractal-color');
+        const restartButton = document.getElementById('restart-fractal');
+
+        let state = {
+            detailLevel: parseInt(fractalDetailSlider.value, 10),
+            fractalParams: {},
+            color: fractalColorInput.value
+        };
+
+        function renderFractal() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            state.fractalParams.color = state.color; // Update fractal color in params
+            generateFractal(ctx, canvas.width, canvas.height, state.detailLevel, state.fractalParams);
+        }
+
+        function handleUserInput() {
+            fractalDetailSlider.addEventListener('input', (e) => {
+                state.detailLevel = parseInt(e.target.value, 10);
+                fractalDetailValue.textContent = state.detailLevel;
+                renderFractal();
+            });
+
+            randomizeButton.addEventListener('click', () => {
+                state.fractalParams = generateRandomParams();
+                renderFractal();
+            });
+
+            restartButton.addEventListener('click', () => {
+                state.detailLevel = 5;
+                fractalDetailSlider.value = state.detailLevel;
+                fractalDetailValue.textContent = state.detailLevel;
+                state.fractalParams = generateRandomParams();
+                renderFractal();
+            });
+
+            fractalColorInput.addEventListener('input', (e) => {
+                state.color = e.target.value;
+                state.fractalParams.color = e.target.value; // Ensure color is updated in fractalParams
+                renderFractal();
+            });
+        }
+
+        function generateRandomParams() {
+            return {
+                seed: Math.random() * 1000,
+                offsetX: Math.random() * 2 - 1,
+                offsetY: Math.random() * 2 - 1,
+                color: state.color
+            };
+        }
+
+        function initialize() {
+            state.fractalParams = generateRandomParams();
+            initializeAudioVisualizer(canvas);
+            handleUserInput();
+            renderFractal();
+
+            function animate() {
+                updateAudioVisualization(ctx, canvas.width, canvas.height);
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.8;
+            renderFractal();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.8;
+            initialize();
+        });
+    </script>
+</body>
+</html>
